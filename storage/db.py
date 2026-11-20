@@ -6,11 +6,22 @@
 
 import os
 import sqlite3
+from typing import Any
 
 DEFAULT_PATH = os.path.join("data", "app.db")
 
+# Профиль: строки (sex, activity, goal) вместе с числами (вес, рост, нормы КБЖУ).
+Profile = dict[str, Any]
+# КБЖУ порции или сумма за день.
+Kbju = dict[str, float]
+# Одна запись дневника: дата, продукт, граммы и КБЖУ.
+Entry = dict[str, Any]
 
-def connect(path=DEFAULT_PATH):
+# Цель по умолчанию — для баз, созданных до появления этой колонки.
+GOAL_DEFAULT = "поддерживать"
+
+
+def connect(path: str = DEFAULT_PATH) -> sqlite3.Connection:
     """Открыть базу. Папку и файл создаст сам, если их ещё нет."""
     folder = os.path.dirname(path)
     if folder and not os.path.exists(folder):
@@ -22,7 +33,7 @@ def connect(path=DEFAULT_PATH):
     return conn
 
 
-def create_tables(conn):
+def create_tables(conn: sqlite3.Connection) -> None:
     """Создать таблицы, если их нет. Вызывается один раз при старте."""
     with conn:
         conn.execute(
@@ -33,6 +44,7 @@ def create_tables(conn):
                 height REAL NOT NULL,
                 age INTEGER NOT NULL,
                 activity TEXT NOT NULL,
+                goal TEXT NOT NULL,
                 calories REAL NOT NULL,
                 protein REAL NOT NULL,
                 fat REAL NOT NULL,
@@ -52,16 +64,32 @@ def create_tables(conn):
                 carbs REAL NOT NULL
             )"""
         )
+        add_goal_column(conn)
 
 
-def save_profile(conn, user_id, profile):
+def add_goal_column(conn: sqlite3.Connection) -> None:
+    """Дописать колонку goal в базу, созданную до появления цели.
+
+    У тех, кто уже запускал бота, лежит старая app.db без этой колонки:
+    ALTER TABLE спасает их данные от удаления.
+    """
+    # В PRAGMA table_info колонка с именем идёт второй.
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(profiles)")]
+    if "goal" not in columns:
+        conn.execute(
+            f"ALTER TABLE profiles ADD COLUMN goal TEXT NOT NULL "
+            f"DEFAULT '{GOAL_DEFAULT}'"
+        )
+
+
+def save_profile(conn: sqlite3.Connection, user_id: int, profile: Profile) -> None:
     """Сохранить профиль. Если он уже был — заменить."""
     with conn:
         conn.execute(
             """INSERT OR REPLACE INTO profiles
-               (user_id, sex, weight, height, age, activity,
+               (user_id, sex, weight, height, age, activity, goal,
                 calories, protein, fat, carbs)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 user_id,
                 profile["sex"],
@@ -69,6 +97,7 @@ def save_profile(conn, user_id, profile):
                 profile["height"],
                 profile["age"],
                 profile["activity"],
+                profile["goal"],
                 profile["calories"],
                 profile["protein"],
                 profile["fat"],
@@ -77,7 +106,7 @@ def save_profile(conn, user_id, profile):
         )
 
 
-def get_profile(conn, user_id):
+def get_profile(conn: sqlite3.Connection, user_id: int) -> Profile | None:
     """Профиль пользователя или None, если он ещё не заполнен."""
     row = conn.execute(
         "SELECT * FROM profiles WHERE user_id = ?", (user_id,)
@@ -87,7 +116,14 @@ def get_profile(conn, user_id):
     return dict(row)
 
 
-def add_entry(conn, user_id, date, food, grams, kbju):
+def add_entry(
+    conn: sqlite3.Connection,
+    user_id: int,
+    date: str,
+    food: str,
+    grams: float,
+    kbju: Kbju,
+) -> None:
     """Добавить запись в дневник еды на указанную дату."""
     with conn:
         conn.execute(
@@ -107,7 +143,7 @@ def add_entry(conn, user_id, date, food, grams, kbju):
         )
 
 
-def entries_for_day(conn, user_id, date):
+def entries_for_day(conn: sqlite3.Connection, user_id: int, date: str) -> list[Entry]:
     """Все записи дневника за день в том порядке, в котором их добавляли."""
     rows = conn.execute(
         """SELECT * FROM food_log
@@ -118,7 +154,7 @@ def entries_for_day(conn, user_id, date):
     return [dict(row) for row in rows]
 
 
-def delete_last_entry(conn, user_id, date):
+def delete_last_entry(conn: sqlite3.Connection, user_id: int, date: str) -> bool:
     """Удалить последнюю запись за день. True — если что-то удалили."""
     row = conn.execute(
         """SELECT id FROM food_log

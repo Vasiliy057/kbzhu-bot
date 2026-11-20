@@ -12,7 +12,8 @@ from bot.api import Telegram, TelegramError
 from bot.handlers import handle_update
 
 
-def read_token():
+def read_token() -> str:
+    """Токен из переменной окружения или из файла .bot_token."""
     token = os.environ.get("BOT_TOKEN", "").strip()
     if token:
         return token
@@ -23,7 +24,7 @@ def read_token():
         return ""
 
 
-def main():
+def main() -> None:
     token = read_token()
     if not token:
         raise SystemExit(
@@ -41,7 +42,7 @@ def main():
             updates = api.get_updates(offset)
         except TelegramError as error:
             # Сеть отвалилась — не падаем, ждём и пробуем снова.
-            print("не дозвонился до Telegram:", error)
+            print(f"не дозвонился до Telegram: {error}")
             time.sleep(3)
             continue
 
@@ -50,10 +51,10 @@ def main():
             try:
                 handle_update(api, conn, update)
             except TelegramError as error:
-                print("не смог ответить:", error)
+                print(f"не смог ответить: {error}")
             except Exception as error:
                 # Осознанно: одна ошибка в обработчике не должна останавливать бота.
-                print("ошибка в обработчике:", error)
+                print(f"ошибка в обработчике: {error}")
 
 
 if __name__ == "__main__":

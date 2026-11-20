@@ -7,8 +7,10 @@
 Все значения здесь примерные — настоящие возьмутся из foods.csv.
 """
 
+from typing import Any
+
 # КБЖУ на 100 грамм продукта.
-FOODS = {
+FOODS: dict[str, dict[str, float]] = {
     "гречка": {"calories": 110, "protein": 4.5, "fat": 1.3, "carbs": 21.3},
     "куриная грудка": {"calories": 165, "protein": 31.0, "fat": 3.6, "carbs": 0.0},
     "рис": {"calories": 130, "protein": 2.7, "fat": 0.3, "carbs": 28.0},
@@ -17,23 +19,40 @@ FOODS = {
 }
 
 # Коэффициенты активности для суточной нормы.
-ACTIVITY = {"низкая": 1.2, "средняя": 1.55, "высокая": 1.725}
+ACTIVITY: dict[str, float] = {"низкая": 1.2, "средняя": 1.55, "высокая": 1.725}
+
+# Насколько цель сдвигает норму: похудеть — дефицит, набрать — профицит.
+GOAL_FACTOR: dict[str, float] = {
+    "похудеть": 0.85,
+    "поддерживать": 1.0,
+    "набрать": 1.1,
+}
+
+# Если цели в профиле нет, считаем, что человек хочет удержать вес.
+GOAL_DEFAULT = "поддерживать"
 
 
-def food_names():
+def food_names() -> list[str]:
     """Названия продуктов, которые знает заглушка."""
     return sorted(FOODS.keys())
 
 
-def targets(profile):
-    """Норма КБЖУ на день по формуле Миффлина — Сан Жеора."""
+def targets(profile: dict[str, Any]) -> dict[str, float]:
+    """Норма КБЖУ на день по формуле Миффлина — Сан Жеора.
+
+    Миффлин считает расход, а цель решает, что с ним делать:
+    при похудении норма ниже расхода, при наборе — выше.
+    """
     bmr = 10 * profile["weight"] + 6.25 * profile["height"] - 5 * profile["age"]
     if profile["sex"] == "м":
         bmr = bmr + 5
     else:
         bmr = bmr - 161
 
-    calories = bmr * ACTIVITY[profile["activity"]]
+    goal = profile.get("goal", GOAL_DEFAULT)
+    factor = GOAL_FACTOR.get(goal, 1.0)
+    calories = bmr * ACTIVITY[profile["activity"]] * factor
+
     protein = 1.8 * profile["weight"]
     fat = 0.9 * profile["weight"]
     carbs = (calories - protein * 4 - fat * 9) / 4
@@ -46,7 +65,7 @@ def targets(profile):
     }
 
 
-def parse_food(text):
+def parse_food(text: str) -> tuple[str, float]:
     """Разобрать строку «гречка 150» в пару (название, граммы)."""
     parts = text.lower().strip().rsplit(" ", 1)
     if len(parts) != 2:
@@ -66,7 +85,7 @@ def parse_food(text):
     return name, grams
 
 
-def portion(name, grams):
+def portion(name: str, grams: float) -> dict[str, float]:
     """КБЖУ порции: в FOODS значения даны на 100 грамм."""
     food = FOODS[name]
     coefficient = grams / 100
@@ -78,7 +97,7 @@ def portion(name, grams):
     }
 
 
-def day_totals(entries):
+def day_totals(entries: list[dict[str, Any]]) -> dict[str, float]:
     """Сумма КБЖУ по всем записям дневника за один день."""
     total = {"calories": 0.0, "protein": 0.0, "fat": 0.0, "carbs": 0.0}
     for entry in entries:
@@ -91,13 +110,13 @@ def day_totals(entries):
     return result
 
 
-def menu(profile, eaten):
+def menu(profile: dict[str, Any], eaten: dict[str, float]) -> list[str]:
     """Что ещё можно съесть на остаток калорий."""
     left = profile["calories"] - eaten.get("calories", 0)
     if left <= 0:
         return ["Норма на сегодня закрыта, больше не добавляем."]
 
-    lines = ["Осталось " + str(round(left)) + " ккал."]
+    lines = [f"Осталось {round(left)} ккал."]
     if left > 700:
         lines.append("1) гречка 200 г + куриная грудка 150 г")
         lines.append("2) овсянка 100 г + яйцо 2 шт")

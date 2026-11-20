@@ -4,8 +4,11 @@ Inline-клавиатура — это список рядов, в каждом 
 У кнопки два поля: text (что видно) и callback_data (что придёт боту).
 """
 
+# Тип клавиатуры: ряды кнопок, у каждой кнопки текст и callback_data.
+Keyboard = list[list[dict[str, str]]]
 
-def main_menu():
+
+def main_menu() -> Keyboard:
     return [
         [
             {"text": "Профиль", "callback_data": "profile"},
@@ -19,7 +22,7 @@ def main_menu():
     ]
 
 
-def sex_menu():
+def sex_menu() -> Keyboard:
     return [
         [
             {"text": "Мужской", "callback_data": "sex:м"},
@@ -28,9 +31,18 @@ def sex_menu():
     ]
 
 
-def activity_menu():
+def activity_menu() -> Keyboard:
     return [
         [{"text": "Низкая (мало движения)", "callback_data": "activity:низкая"}],
-        [{"text": "Средняя (3 тренировки в неделю)", "callback_data": "activity:средняя"}],
-        [{"text": "Высокая (5 и больше тренировок)", "callback_data": "activity:высокая"}],
+        [{"text": "Средняя (умеренная нагрузка)", "callback_data": "activity:средняя"}],
+        [{"text": "Высокая (много движения)", "callback_data": "activity:высокая"}],
+    ]
+
+
+def goal_menu() -> Keyboard:
+    """Цель: от неё зависит, урезать норму калорий или добавить."""
+    return [
+        [{"text": "Похудеть", "callback_data": "goal:похудеть"}],
+        [{"text": "Удержать вес", "callback_data": "goal:поддерживать"}],
+        [{"text": "Набрать вес", "callback_data": "goal:набрать"}],
     ]

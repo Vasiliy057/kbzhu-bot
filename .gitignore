@@ -1,7 +1,13 @@
 .venv/
 __pycache__/
 *.pyc
-data/
+.pytest_cache/
+
+# База и картинки создаются при запуске — в git им не место.
+# Всё остальное в data/ (например, foods.csv) должно попадать в репозиторий.
+data/*.db
+data/*.png
 charts/out/
+
 .bot_token
 .idea/

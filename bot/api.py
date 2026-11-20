@@ -1,10 +1,15 @@
 """Общение с Telegram через requests.
 
-Всё общение идёт одним методом call(): он собирает адрес, отправляет запрос
+Всё общение идёт одним путём: _send() собирает адрес, отправляет запрос
 и отвечает за две вещи — сеть может отказать, Telegram может ответить ошибкой.
+Поэтому и sendMessage, и sendPhoto разбирают ответ одинаково, в одном месте.
 """
 
+from typing import Any
+
 import requests
+
+from bot.keyboards import Keyboard
 
 BASE_URL = "https://api.telegram.org/bot"
 
@@ -14,70 +19,82 @@ class TelegramError(Exception):
 
 
 class Telegram:
-    def __init__(self, token):
+    def __init__(self, token: str) -> None:
         self.token = token
 
-    def call(self, method, payload, timeout=40):
-        """Вызвать метод Telegram API и вернуть поле result."""
-        url = BASE_URL + self.token + "/" + method
+    # ---- один путь на все запросы ----
+
+    def _send(
+        self,
+        method: str,
+        payload: dict[str, Any] | None = None,
+        data: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
+        timeout: int = 40,
+    ) -> Any:
+        """Вызвать метод Telegram API и вернуть поле result.
+
+        payload уходит как JSON, data и files — как форма с файлом.
+        Сбой сети и отказ Telegram превращаются в TelegramError.
+        """
+        url = f"{BASE_URL}{self.token}/{method}"
 
         try:
-            response = requests.post(url, json=payload, timeout=timeout)
+            response = requests.post(
+                url,
+                json=payload,
+                data=data,
+                files=files,
+                timeout=timeout,
+            )
         except requests.RequestException as error:
-            raise TelegramError("сеть: " + str(error)) from error
+            raise TelegramError(f"сеть: {error}") from error
 
         try:
             answer = response.json()
         except ValueError as error:
-            raise TelegramError("ответ не JSON: " + response.text[:200]) from error
+            raise TelegramError(f"ответ не JSON: {response.text[:200]}") from error
 
         if not answer.get("ok"):
-            raise TelegramError("telegram: " + str(answer.get("description", "?")))
+            raise TelegramError(f"telegram: {answer.get('description', '?')}")
 
         return answer.get("result")
 
     # ---- получение сообщений ----
 
-    def get_updates(self, offset, timeout=25):
+    def get_updates(self, offset: int, timeout: int = 25) -> list[dict[str, Any]]:
         """Long polling: висим до 25 секунд, ждём новые сообщения."""
-        return self.call(
+        result = self._send(
             "getUpdates",
             {"offset": offset, "timeout": timeout},
             timeout=timeout + 15,
         )
+        return result or []
 
     # ---- ответы ----
 
-    def send_message(self, chat_id, text, keyboard=None):
-        payload = {"chat_id": chat_id, "text": text}
+    def send_message(
+        self,
+        chat_id: int,
+        text: str,
+        keyboard: Keyboard | None = None,
+    ) -> dict[str, Any] | None:
+        """Отправить текст, при необходимости с inline-кнопками."""
+        payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
         if keyboard is not None:
             payload["reply_markup"] = {"inline_keyboard": keyboard}
-        return self.call("sendMessage", payload)
+        return self._send("sendMessage", payload)
 
-    def send_photo(self, chat_id, path):
-        """Отправить картинку: файл загружается отдельно, без json."""
-        url = BASE_URL + self.token + "/sendPhoto"
+    def send_photo(self, chat_id: int, path: str) -> dict[str, Any] | None:
+        """Отправить картинку: файл загружается формой, без JSON."""
         with open(path, "rb") as photo:
-            try:
-                response = requests.post(
-                    url,
-                    data={"chat_id": chat_id},
-                    files={"photo": photo},
-                    timeout=60,
-                )
-            except requests.RequestException as error:
-                raise TelegramError("сеть: " + str(error)) from error
+            return self._send(
+                "sendPhoto",
+                data={"chat_id": chat_id},
+                files={"photo": photo},
+                timeout=60,
+            )
 
-        try:
-            answer = response.json()
-        except ValueError as error:
-            raise TelegramError("ответ не JSON: " + response.text[:200]) from error
-
-        if not answer.get("ok"):
-            raise TelegramError("telegram: " + str(answer.get("description", "?")))
-
-        return answer.get("result")
-
-    def answer_callback(self, callback_id):
+    def answer_callback(self, callback_id: str) -> bool | None:
         """Погасить «часики» на нажатой кнопке."""
-        return self.call("answerCallbackQuery", {"callback_query_id": callback_id})
+        return self._send("answerCallbackQuery", {"callback_query_id": callback_id})
