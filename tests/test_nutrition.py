@@ -33,7 +33,7 @@ def test_read_numbers() -> None:
 
 
 def test_read_numbers_bad_input() -> None:
-    for text in ["", "абв", "-5", "5", "1000"]:
+    for text in ["", "абв", "-5", "5", "1000", "nan", "inf"]:
         check_value_error(read_weight, text)
     for text in ["12", "500", "двадцать"]:
         check_value_error(read_age, text)

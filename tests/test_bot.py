@@ -28,6 +28,8 @@ def test_profile_bad_input_asks_again() -> None:
     assert "кнопок" in handle_text(conn, 2, "мужчина").text
     handle_text(conn, 2, "женский")
     assert "Вес" in handle_text(conn, 2, "семьдесят").text
+    # «nan» раньше принимался как вес и ронял бота на последнем шаге анкеты
+    assert "Вес" in handle_text(conn, 2, "nan").text
     handle_text(conn, 2, "60")
     handle_text(conn, 2, "165")
     # возраст 12 раньше ломал бота, теперь просто просим ввести заново

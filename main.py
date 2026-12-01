@@ -9,7 +9,7 @@ import time
 import requests
 
 from bot import telegram
-from bot.handlers import handle_text
+from bot.handlers import Answer, handle_text
 from storage import db
 
 
@@ -39,7 +39,12 @@ def main() -> None:
                 continue
 
             chat_id = message["chat"]["id"]
-            answer = handle_text(conn, chat_id, message.get("text", ""))
+            try:
+                answer = handle_text(conn, chat_id, message.get("text", ""))
+            except Exception as error:
+                # неожиданная ошибка в одном сообщении не должна останавливать бота
+                print(f"Ошибка при обработке сообщения: {type(error).__name__}: {error}")
+                answer = Answer("Что-то пошло не так. Попробуйте ещё раз или нажмите /start.")
             try:
                 if answer.photo is None:
                     telegram.send_message(token, chat_id, answer.text, answer.buttons)

@@ -23,7 +23,8 @@ def read_number(text: str, low: float, high: float) -> float:
         number = float(text.replace(",", "."))
     except ValueError:
         raise ValueError(f"Нужно число от {low} до {high}")
-    if number < low or number > high:
+    # так, а не number < low or number > high: «nan» не проходит ни одно сравнение
+    if not low <= number <= high:
         raise ValueError(f"Нужно число от {low} до {high}")
     return number
 
