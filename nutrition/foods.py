@@ -62,9 +62,9 @@ def parse_entry(text: str) -> tuple[str, float]:
     if len(name_words) == 0:
         raise ValueError("Напишите название продукта")
     grams = numbers[0]
-    if not 0 < grams <= 5000:
-        raise ValueError("Вес должен быть больше 0 и не больше 5000 г")
-    return normalize(" ".join(name_words)), grams
+    if 0 < grams <= 5000:
+        return normalize(" ".join(name_words)), grams
+    raise ValueError("Вес должен быть больше 0 и не больше 5000 г")
 
 
 def portion(foods: dict[str, dict], name: str, grams: float) -> dict[str, float]:
