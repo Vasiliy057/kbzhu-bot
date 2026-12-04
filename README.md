@@ -134,7 +134,7 @@ tests/               тесты pytest
 сообщение в консоль и через 5 секунд пробует снова, бот не падает.
 
 Библиотеки: `requests` (запросы к Telegram), `matplotlib` (график), `pytest` (тесты).
-Из стандартной библиотеки: `csv`, `sqlite3`, `dataclasses`, `datetime`, `pathlib`.
+Из стандартной библиотеки: `sqlite3`, `dataclasses`, `datetime`, `pathlib`. Таблицу продуктов `nutrition/foods.py` читает сам: `open`, `splitlines` и `split(",")`.
 
 ## Ограничения
 

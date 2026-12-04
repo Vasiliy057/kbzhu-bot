@@ -18,15 +18,16 @@ GOALS = {
 
 
 def read_number(text: str, low: float, high: float) -> float:
-    """Достаёт число из текста и проверяет, что оно от low до high."""
+    """Превращает текст в число и проверяет, что оно от low до high."""
+    message = f"Нужно число от {low} до {high}"
+    text = text.replace(",", ".")  # «70,5» тоже считаем числом
     try:
-        number = float(text.replace(",", "."))
+        number = float(text)
     except ValueError:
-        raise ValueError(f"Нужно число от {low} до {high}")
-    # так, а не number < low or number > high: «nan» не проходит ни одно сравнение
-    if not low <= number <= high:
-        raise ValueError(f"Нужно число от {low} до {high}")
-    return number
+        raise ValueError(message)
+    if low <= number <= high:
+        return number
+    raise ValueError(message)
 
 
 def read_weight(text: str) -> float:
@@ -74,7 +75,8 @@ def daily_norm(profile: dict) -> dict[str, int]:
     В 1 г белка и углеводов 4 ккал, в 1 г жира 9 ккал.
     """
     calories = basal_calories(profile["sex"], profile["weight"], profile["height"], profile["age"])
-    calories = calories * ACTIVITY[profile["activity"]] * GOALS[profile["goal"]]
+    calories = calories * ACTIVITY[profile["activity"]]
+    calories = calories * GOALS[profile["goal"]]
     calories = round(calories)
     return {
         "calories": calories,

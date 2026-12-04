@@ -1,18 +1,32 @@
-from collections.abc import Callable
-
 from nutrition.body import basal_calories, bmi, bmi_category, daily_norm, read_age, read_weight
 from nutrition.foods import load_foods, normalize, parse_entry, percents, portion, remaining, total
 from nutrition.menu import best_foods, make_menu
 
 
-def check_value_error(function: Callable, text: str) -> None:
-    """Проверяем, что на неверный ввод функция бросает ValueError."""
+# Три помощника: True, если на неверный ввод функция бросила ValueError.
+
+def weight_is_rejected(text: str) -> bool:
     try:
-        function(text)
+        read_weight(text)
     except ValueError:
-        pass
-    else:
-        raise AssertionError(f"Ожидали ValueError для «{text}»")
+        return True
+    return False
+
+
+def age_is_rejected(text: str) -> bool:
+    try:
+        read_age(text)
+    except ValueError:
+        return True
+    return False
+
+
+def entry_is_rejected(text: str) -> bool:
+    try:
+        parse_entry(text)
+    except ValueError:
+        return True
+    return False
 
 
 def test_bmi() -> None:
@@ -34,9 +48,9 @@ def test_read_numbers() -> None:
 
 def test_read_numbers_bad_input() -> None:
     for text in ["", "абв", "-5", "5", "1000", "nan", "inf"]:
-        check_value_error(read_weight, text)
+        assert weight_is_rejected(text)
     for text in ["12", "500", "двадцать"]:
-        check_value_error(read_age, text)
+        assert age_is_rejected(text)
 
 
 def test_basal_calories() -> None:
@@ -75,7 +89,7 @@ def test_parse_entry_any_order() -> None:
 
 def test_parse_entry_bad_input() -> None:
     for text in ["", "гречка", "150", "150 г", "гречка абв", "гречка 0", "гречка -5", "гречка 9999", "гречка 100 200", "гречка nan"]:
-        check_value_error(parse_entry, text)
+        assert entry_is_rejected(text)
 
 
 def test_portion() -> None:
@@ -87,9 +101,8 @@ def test_portion_unknown_food() -> None:
     try:
         portion(load_foods(), "пицца", 100)
     except ValueError:
-        pass
-    else:
-        raise AssertionError("Ожидали ValueError")
+        return  # так и должно быть
+    assert False, "Ожидали ValueError"
 
 
 def test_total_remaining_percents() -> None:

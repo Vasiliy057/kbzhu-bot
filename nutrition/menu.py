@@ -23,10 +23,11 @@ def best_foods(foods: dict[str, dict], group: str) -> list[str]:
     for name, food in foods.items():
         if food["group"] == group:
             pairs.append((food["protein"] / food["calories"], name))
+    # пары сравниваются по первому элементу, поэтому сортировка идёт по белку на 1 ккал
     pairs.sort(reverse=True)
     names = []
-    for protein_per_kcal, name in pairs:
-        names.append(name)
+    for pair in pairs:
+        names.append(pair[1])  # pair[1] это название
     return names
 
 
@@ -44,12 +45,12 @@ def make_menu(foods: dict[str, dict], calories_left: float) -> list[tuple[str, i
             if calories_left < MIN_CALORIES:
                 break
             names = best_foods(foods, group)
-            if not names:
+            if len(names) == 0:
                 continue
             name = names[round_number % len(names)]
             kcal_per_100 = foods[name]["calories"]
             grams = min(PORTIONS[group], calories_left / kcal_per_100 * 100)
             grams = round(grams)
             menu[name] = menu.get(name, 0) + grams
-            calories_left -= kcal_per_100 * grams / 100
+            calories_left = calories_left - kcal_per_100 * grams / 100
     return list(menu.items())
