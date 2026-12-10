@@ -23,11 +23,11 @@ class Answer:
 
 
 MAIN_BUTTONS = [
-    ["Итоги дня", "График"],
-    ["Меню на день", "Удалить последнее"],
-    ["Профиль", "Помощь"],
+    ["📊 Итоги дня", "📈 График"],
+    ["🥗 Меню на день", "❌ Удалить последнее"],
+    ["👤 Профиль", "❓ Помощь"],
 ]
-CANCEL_BUTTONS = [["Отмена"]]
+CANCEL_BUTTONS = [["🚫 Отмена"]]
 SEX_BUTTONS = [body.SEXES]
 ACTIVITY_BUTTONS = [list(body.ACTIVITY)]
 GOAL_BUTTONS = [list(body.GOALS)]
@@ -57,15 +57,15 @@ def handle_text(conn: Connection, user_id: int, text: str) -> Answer:
     if text == "":
         return Answer("Я понимаю только текст.", MAIN_BUTTONS)
 
-    if text in ["/start", "/help", "Помощь"]:
+    if text in ["/start", "/help", "❓ Помощь"]:
         drafts.pop(user_id, None)
         return Answer(HELP_TEXT, MAIN_BUTTONS)
 
-    if text in ["/profile", "Профиль"]:
+    if text in ["/profile", "👤 Профиль"]:
         drafts[user_id] = {"step": "sex"}
         return Answer("Шаг 1 из 6. Ваш пол?", SEX_BUTTONS)
 
-    if text == "Отмена":
+    if text == "🚫 Отмена":
         drafts.pop(user_id, None)
         return Answer("Заполнение профиля отменено.", MAIN_BUTTONS)
 
@@ -74,15 +74,15 @@ def handle_text(conn: Connection, user_id: int, text: str) -> Answer:
 
     profile = db.get_profile(conn, user_id)
     if profile is None:
-        return Answer("Сначала заполните профиль: нажмите «Профиль».", [["Профиль", "Помощь"]])
+        return Answer("Сначала заполните профиль: нажмите «Профиль».", [["👤 Профиль", "❓ Помощь"]])
 
-    if text == "Итоги дня":
+    if text == "📊 Итоги дня":
         return day_summary(conn, user_id, profile)
-    if text == "График":
+    if text == "📈 График":
         return day_chart(conn, user_id, profile)
-    if text == "Меню на день":
+    if text == "🥗 Меню на день":
         return day_menu(conn, user_id, profile)
-    if text == "Удалить последнее":
+    if text == "❌ Удалить последнее":
         return delete_last(conn, user_id)
     return add_food(conn, user_id, profile, text)
 
